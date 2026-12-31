@@ -5,6 +5,8 @@ Run locally from the backend/ directory:
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.database.connection import Base, engine
+from app.database import models  # noqa: F401  (registers the models with Base)
 
 app = FastAPI(
     title="DocuScan API",
@@ -21,6 +23,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Create the tables on startup. Idempotent: only missing tables are created.
+Base.metadata.create_all(bind=engine)
 
 
 @app.get("/")
