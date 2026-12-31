@@ -5,8 +5,10 @@ Run locally from the backend/ directory:
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.config import CORS_ORIGINS
 from app.database.connection import Base, engine
 from app.database import models  # noqa: F401  (registers the models with Base)
+from app.routes import documents, export, extract, upload
 
 app = FastAPI(
     title="DocuScan API",
@@ -16,16 +18,22 @@ app = FastAPI(
 
 # The React dev server (built in Phase 5) runs on port 5173 and is a different
 # origin, so the browser will refuse its calls without these CORS headers.
+# Origins come from DOCUSCAN_CORS_ORIGINS (comma separated) so the same code
+# works for the Vite dev server and the deployed frontend.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
-    allow_credentials=True,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 # Create the tables on startup. Idempotent: only missing tables are created.
 Base.metadata.create_all(bind=engine)
 
+
+# Every route module exposes `router`; wiring them here keeps main.py readable.
+for api_router in (upload.router, extract.router, documents.router, export.router):
+    app.include_router(api_router)
 
 @app.get("/")
 def home():
