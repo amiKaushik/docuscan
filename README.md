@@ -5,8 +5,8 @@ editable text back — with TXT, PDF and DOCX export. One page of a PDF may be d
 and the next a scanned photo; DocuScan decides **per page** and reports which method it used.
 
 - **Live app:** <https://docuscan.onrender.com>
-- **API:** <https://docuscan-api.onrender.com> · interactive docs at [/docs](https://docuscan-api.onrender.com/docs)
 - **Cost:** ₹0 — free tiers only (Render + Neon)
+- **Interactive API docs:** Swagger UI is served at `/docs` by the backend — run it locally (below) or use your own deployment
 
 > The backend runs on a free Render instance (0.1 CPU / 512 MB) which **sleeps after 15 minutes
 > without traffic**. The first request after a sleep takes up to ~1 minute to wake it; the UI
@@ -143,8 +143,8 @@ npm run dev
 
 <http://localhost:5173>
 
-To point the same frontend at production instead, use
-`VITE_API_URL=https://docuscan-api.onrender.com` and restart `npm run dev`.
+To point the same frontend at a deployment instead, set `VITE_API_URL` to that backend's base
+URL in `frontend/.env.local` and restart `npm run dev`. The base URL is never committed.
 
 ---
 
@@ -178,7 +178,7 @@ Every setting is a `DOCUSCAN_*` environment variable with a local-friendly defau
 | Variable | Default | Production | Notes |
 | --- | --- | --- | --- |
 | `DOCUSCAN_DATABASE_URL` | `sqlite:///./docuscan.db` | Neon `postgresql+psycopg://…?sslmode=require` | `postgres://` is rewritten to `postgresql+psycopg://` automatically |
-| `DOCUSCAN_CORS_ORIGINS` | `http://localhost:5173` | `http://localhost:5173,https://docuscan.onrender.com` | comma-separated |
+| `DOCUSCAN_CORS_ORIGINS` | `http://localhost:5173` | `http://localhost:5173,<your frontend origin>` | comma-separated; must contain the exact origin serving the UI |
 | `DOCUSCAN_MAX_FILE_SIZE` | `20971520` | `8000000` | bytes |
 | `DOCUSCAN_MAX_PAGES` | `50` | `8` | |
 | `DOCUSCAN_OCR_RENDER_ZOOM` | `2.0` | `1.5` | PDF page → image scale; lower is faster |
@@ -213,8 +213,15 @@ Neon's free Postgres does not expire after 30 days (Render's own free Postgres i
 
 ### Frontend → Render Static Site
 
-Root Directory `frontend`, build `npm ci && npm run build`, publish `dist`,
-`VITE_API_URL=https://docuscan-api.onrender.com`.
+Root Directory `frontend`, build `npm ci && npm run build`, publish `dist`, and one build-time
+environment variable:
+
+| Key | Value |
+| --- | --- |
+| `VITE_API_URL` | base URL of your deployed backend, e.g. `https://<your-service>.onrender.com` |
+
+Vite inlines this at build time, so changing it requires a new deploy. It is deliberately not
+recorded in this repository.
 
 ### Free-tier notes
 
@@ -243,14 +250,11 @@ docuscan/
 │   │   └── utils/               validators.py, preprocessing.py
 │   ├── tests/                   make_samples.py, smoke_ocr.py, test_pipeline.py
 │   └── uploads/                 local file storage (gitignored)
-├── frontend/
-│   └── src/
-│       ├── App.jsx              state + health probe + upload→extract flow
-│       ├── components/          UploadZone, HistoryList, DocumentView
-│       └── services/api.js      axios client, VITE_API_URL
-├── docs/                        01 setup, 02 deployment constraints, 03 deployment runbook
-├── progress.md                  step-by-step build log
-└── updates.md                   per-commit changelog
+└── frontend/
+    └── src/
+        ├── App.jsx              state + health probe + upload→extract flow
+        ├── components/          UploadZone, HistoryList, DocumentView
+        └── services/api.js      axios client, VITE_API_URL
 ```
 
 ---
@@ -281,6 +285,8 @@ Measured on the development machine: OCR confidence **94.1–95.8%** on the gene
   file disappear on redeploy. Extracted text persists.
 - OCR quality depends on the scan. Handwriting is not supported by Tesseract.
 - Free Render instance: 0.1 CPU means ~30 s for a 2-page PDF; long documents hit the 8-page cap.
+- The deployed frontend necessarily reveals its API base URL: it is compiled into the JS bundle
+  and visible in browser network traffic. Keep the URL out of docs, but treat it as public.
 
 ---
 
