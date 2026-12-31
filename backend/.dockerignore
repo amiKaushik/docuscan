@@ -1,0 +1,22 @@
+# Virtual environments / caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local state that must never ship in the image
+*.db
+*.sqlite3
+.env
+uploads/*
+!uploads/.gitkeep
+
+# Generated test samples (the tests regenerate them)
+tests/samples/
+
+# Editor / OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
